@@ -258,6 +258,7 @@ subpopulation interpretation, and use of `F_ROH`/summed ROH burden:
 - Keller M.C., Visscher P.M. & Goddard M.E. Quantification of Inbreeding Due to Distant Ancestors and Its Detection Using Dense Single Nucleotide Polymorphism Data. *Genetics* 189, 237-249 (2011). https://doi.org/10.1534/genetics.111.130922
 - Pemberton T.J. et al. Genomic Patterns of Homozygosity in Worldwide Human Populations. *American Journal of Human Genetics* 91, 275-292 (2012). https://doi.org/10.1016/j.ajhg.2012.06.014
 - Joshi P.K. et al. Directional dominance on stature and cognition in diverse human populations. *Nature* 523, 459-462 (2015). https://doi.org/10.1038/nature14618
+- Ganna A. et al. Ultra-rare disruptive and damaging mutations influence educational attainment in the general population. *Nature Neuroscience* 19, 1563-1565 (2016). https://doi.org/10.1038/nn.4404
 - Ceballos F.C., Hazelhurst S. & Ramsay M. Assessing runs of Homozygosity: a comparison of SNP Array and whole genome sequence low coverage data. *BMC Genomics* 19, 106 (2018). https://doi.org/10.1186/s12864-018-4489-0
 - Ceballos F.C. et al. Runs of homozygosity: windows into population history and trait architecture. *Nature Reviews Genetics* 19, 220-234 (2018). https://doi.org/10.1038/nrg.2017.109
 
