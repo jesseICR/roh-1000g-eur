@@ -1,0 +1,11 @@
+reference/
+downloads/
+results/
+tools/
+logs/
+outputs/
+pipeline-output/
+tmp/
+__pycache__/
+*.pyc
+.DS_Store
