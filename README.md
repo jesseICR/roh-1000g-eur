@@ -3,9 +3,9 @@
 This repository builds a reproducible runs-of-homozygosity (ROH) reference
 distribution for unrelated European samples from the 1000 Genomes Project on
 GRCh38. It downloads public data and local binaries, intersects the 1000G
-variant set with the hg38 sbayesRC variant table, builds a QC'd and LD-pruned
-marker panel, calls ROH with PLINK, and writes sample-level, segment-level, and
-population-stratified reference outputs.
+variant set with the hg38 sbayesRC variant table and a high-confidence rsID
+list, builds a QC'd and LD-pruned marker panel, calls ROH with PLINK, and writes
+sample-level, segment-level, and population-stratified reference outputs.
 
 The default run is intentionally idempotent:
 
@@ -54,24 +54,29 @@ Local validated run:
 
 - Machine: high-memory Linux workstation
 - PLINK threads: `6`
-- Wall time: about 10-15 minutes, including downloads
+- Wall time with downloads/tools already present, but raw pfiles rebuilt: about 5-6 minutes
+- Cached rerun after generated intermediates already exist: about 20 seconds
+- First run including downloads is network-dependent; budget roughly 10-30 minutes on a typical fast connection
 - First-run download size: about 6.1 GB
-- Final retained local run footprint after cleanup: about 7.6 GB total
+- Final retained local run footprint after cleanup: about 7.9 GB total
 
 Measured retained directory sizes after the validated run:
 
 | Directory | Size | Notes |
 |---|---:|---|
 | `downloads/` | 6.1 GB | Compressed 1000G pfiles and sbayesRC CSV |
-| `results/` | 1.2 GB | QC beds, ROH calls, summaries, panel files |
+| `results/` | 1.5 GB | QC beds, ROH calls, summaries, panel files |
 | `tools/` | 287 MB | PLINK binaries and Python venv |
-| `outputs/` | 27 MB | Compact local output copy |
-| `logs/` | 80 KB | Run logs |
+| `outputs/` | 13 MB | Compact local output copy |
+| `example-outputs/` | 13 MB | Tracked validated output snapshot |
+| `logs/` | <1 MB | Dated run logs such as `logs/main_run_YYYYMMDD_HHMMSS.log` |
 
 Peak transient storage is higher while the raw 1000G pfiles and canonical
 candidate pfiles exist. On the validated run, these temporary intermediates
-added roughly 150 GB before cleanup. For a fresh run, budget at least 175 GB
-free disk to leave room for downloads, decompression, QC, and final outputs.
+added roughly 150 GB before cleanup. For a fresh run, budget at least 175-200 GB
+free disk to leave room for downloads, decompression, QC, and final outputs. If
+`KEEP_HEAVY_INTERMEDIATES=1` is set, expect the retained footprint to be much
+larger because the decompressed/candidate pfiles are kept.
 
 ## Method
 
@@ -98,15 +103,18 @@ The starting genotype data are the public 1000G GRCh38 pfiles used by
 CHR:POS:REF:ALT
 ```
 
-The pipeline then intersects these 1000G EUR variants with:
+The pipeline then intersects these 1000G EUR variants with two marker lists:
 
 ```text
 https://github.com/jesseICR/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv
+hrc_topmed_rsids_dense_chr1_22.txt
 ```
 
 Using `CHR:POS:REF:ALT` avoids rsID ambiguity from merged, missing, duplicated,
-or build-dependent rsIDs. The final frozen panel still includes the sbayesRC
-rsID when available for readability.
+or build-dependent rsIDs. The high-confidence rsID list keeps dense markers that
+were observed across the family checks and passed WGS-vs-imputation frequency
+agreement checks. The final frozen panel still includes the sbayesRC rsID when
+available for readability.
 
 ### QC and LD Pruning
 
@@ -115,36 +123,47 @@ Primary QC:
 ```bash
 plink2 \
   --pfile results/qc/kg30x_eur_sbayesrc_candidate \
-  --extract results/panel/sbayesrc_hg38.ids \
+  --extract results/panel/sbayesrc_hg38_hq.ids \
   --mind 0.02 \
   --geno 0.01 \
   --maf 0.05 \
   --hwe 1e-6 midp \
   --make-bed \
-  --out results/qc/kg30x_eur_maf05_qc
+  --out results/qc/kg30x_eur_hq_maf05_qc
+```
+
+Known long-range LD regions are excluded before LD pruning:
+
+```bash
+plink2 \
+  --bfile results/qc/kg30x_eur_hq_maf05_qc \
+  --exclude range results/panel/high_ld_regions_hg38_plink.range \
+  --make-bed \
+  --out results/qc/kg30x_eur_hq_maf05_no_long_ld_qc
 ```
 
 Primary modern production LD pruning:
 
 ```bash
 plink \
-  --bfile results/qc/kg30x_eur_maf05_qc \
+  --bfile results/qc/kg30x_eur_hq_maf05_no_long_ld_qc \
   --indep-pairwise 500kb 5 0.5 \
-  --out results/qc/kg30x_eur_maf05_pairwise_r2_0p5
+  --out results/qc/kg30x_eur_hq_maf05_no_long_ld_pairwise_r2_0p5
 
 plink2 \
-  --bfile results/qc/kg30x_eur_maf05_qc \
-  --extract results/qc/kg30x_eur_maf05_pairwise_r2_0p5.prune.in \
+  --bfile results/qc/kg30x_eur_hq_maf05_no_long_ld_qc \
+  --extract results/qc/kg30x_eur_hq_maf05_no_long_ld_pairwise_r2_0p5.prune.in \
   --make-bed \
-  --out results/qc/kg30x_eur_maf05_pairwise_r2_0p5_pruned
+  --out results/qc/kg30x_eur_hq_maf05_no_long_ld_pairwise_r2_0p5_pruned
 ```
 
 The 500 kb window is used instead of a fixed SNP-count window because WGS-derived
 marker density is uneven. ROH are physical segments, so pruning in physical
 distance is cleaner than allowing the same SNP count to represent very different
-genomic spans. The prune-list command is run with PLINK 1.9 because current
-PLINK 2 alpha builds require step size `1` for kb-based `--indep-pairwise`
-windows; PLINK 1.9 supports the intended `500kb 5 0.5` parameters directly.
+genomic spans. The prune-list command is run with PLINK 1.9 to preserve the
+validated `500kb 5 0.5` setting. PLINK 1.9 emits a warning that step size `1` is
+recommended for kb-based windows; this pipeline keeps step size `5` unless the
+validated setting is intentionally changed.
 
 ### ROH Calling
 
@@ -152,17 +171,18 @@ The primary ROH call uses PLINK 1.9:
 
 ```bash
 plink \
-  --bfile results/qc/kg30x_eur_maf05_pairwise_r2_0p5_pruned \
+  --bfile results/qc/kg30x_eur_hq_maf05_no_long_ld_pairwise_r2_0p5_pruned \
   --homozyg \
-  --homozyg-window-snp 35 \
-  --homozyg-snp 35 \
+  --homozyg-window-snp 50 \
+  --homozyg-snp 50 \
   --homozyg-kb 1500 \
-  --homozyg-gap 1000 \
-  --homozyg-density 250 \
-  --homozyg-window-missing 5 \
-  --homozyg-window-het 1 \
-  --homozyg-window-threshold 0.05 \
-  --out results/roh/kg30x_eur_maf05_pairwise_r2_0p5_snp35_roh
+  --homozyg-gap 500 \
+  --homozyg-density 100 \
+  --homozyg-window-missing 1 \
+  --homozyg-window-het 0 \
+  --homozyg-window-threshold 0.10 \
+  --homozyg-het 1 \
+  --out results/roh/kg30x_eur_hq_maf05_no_long_ld_pairwise_r2_0p5_snp50_roh
 ```
 
 The default output summarizes ROH at thresholds of 1.5 Mb, 5 Mb, and 10 Mb.

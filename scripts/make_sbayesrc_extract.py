@@ -20,14 +20,26 @@ def norm_chrom(value: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--csv", required=True, type=Path)
+    parser.add_argument("--rsid-include", type=Path)
     parser.add_argument("--out-ids", required=True, type=Path)
     parser.add_argument("--out-summary", required=True, type=Path)
     args = parser.parse_args()
 
     args.out_ids.parent.mkdir(parents=True, exist_ok=True)
 
+    rsid_include: set[str] | None = None
+    if args.rsid_include:
+        with args.rsid_include.open() as handle:
+            rsid_include = {
+                line.strip().split()[0]
+                for line in handle
+                if line.strip() and line.strip().split()[0].lower() != "rsid"
+            }
+
     total = 0
     kept = 0
+    rsid_matches = 0
+    skipped_rsid_filter = 0
     skipped_non_autosome = 0
     skipped_not_snp = 0
     seen: set[str] = set()
@@ -36,12 +48,20 @@ def main() -> None:
     with args.csv.open(newline="") as inp, args.out_ids.open("w") as out:
         reader = csv.DictReader(inp)
         expected = {"chrom", "pos", "ref", "alt"}
+        if rsid_include is not None:
+            expected.add("rsid")
         missing = expected - set(reader.fieldnames or [])
         if missing:
             raise SystemExit(f"Missing required sbayesRC columns: {sorted(missing)}")
 
         for row in reader:
             total += 1
+            if rsid_include is not None:
+                rsid = row["rsid"].strip()
+                if rsid not in rsid_include:
+                    skipped_rsid_filter += 1
+                    continue
+                rsid_matches += 1
             chrom = norm_chrom(row["chrom"])
             ref = row["ref"].strip().upper()
             alt = row["alt"].strip().upper()
@@ -62,6 +82,11 @@ def main() -> None:
     with args.out_summary.open("w") as out:
         out.write("metric\tvalue\n")
         out.write(f"input_rows\t{total}\n")
+        if rsid_include is not None:
+            out.write(f"rsid_include_file\t{args.rsid_include}\n")
+            out.write(f"rsid_include_ids\t{len(rsid_include)}\n")
+            out.write(f"rows_matching_rsid_include\t{rsid_matches}\n")
+            out.write(f"skipped_rsid_filter\t{skipped_rsid_filter}\n")
         out.write(f"kept_autosomal_acgt_snps\t{kept}\n")
         out.write(f"skipped_non_autosome\t{skipped_non_autosome}\n")
         out.write(f"skipped_not_acgt_snp\t{skipped_not_snp}\n")

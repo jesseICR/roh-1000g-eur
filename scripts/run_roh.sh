@@ -19,14 +19,15 @@ else
     "${PLINK1}" \
         --bfile "${PRIMARY_PRUNED_PREFIX}" \
         --homozyg \
-        --homozyg-window-snp 35 \
-        --homozyg-snp 35 \
+        --homozyg-window-snp 50 \
+        --homozyg-snp 50 \
         --homozyg-kb 1500 \
-        --homozyg-gap 1000 \
-        --homozyg-density 250 \
-        --homozyg-window-missing 5 \
-        --homozyg-window-het 1 \
-        --homozyg-window-threshold 0.05 \
+        --homozyg-gap 500 \
+        --homozyg-density 100 \
+        --homozyg-window-missing 1 \
+        --homozyg-window-het 0 \
+        --homozyg-window-threshold 0.10 \
+        --homozyg-het 1 \
         --threads "${PLINK_THREADS}" \
         --memory "${PLINK_MEMORY}" \
         --out "${PRIMARY_ROH_PREFIX}"
