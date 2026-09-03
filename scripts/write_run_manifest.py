@@ -69,7 +69,7 @@ def main() -> None:
         rows,
         "sources",
         "sbayesrc_hg38",
-        "https://github.com/jesseICR/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv",
+        "https://github.com/human-genomics/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv",
     )
     add(rows, "sources", "high_confidence_rsids", "hrc_topmed_rsids_dense_chr1_22.txt")
     add(

@@ -5,7 +5,7 @@ versions	python	Python 3.10.12
 versions	pandas	2.3.3
 sources	1000g_pfiles	PLINK 2 resources mirror used by public-statgen
 sources	related_exclusion	deg2_hg38.king.cutoff.out.id
-sources	sbayesrc_hg38	https://github.com/jesseICR/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv
+sources	sbayesrc_hg38	https://github.com/human-genomics/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv
 sources	high_confidence_rsids	hrc_topmed_rsids_dense_chr1_22.txt
 sources	long_range_ld_regions_hg38	https://raw.githubusercontent.com/meyer-lab-cshl/plinkQC/master/inst/extdata/high-LD-regions-hg38-GRCh38.bed
 parameters	sample_set	1000G unrelated EUR: CEU, FIN, GBR, IBS, TSI

@@ -70,6 +70,6 @@ download "${DOWNLOADS_DIR}/deg2_hg38.king.cutoff.out.id" \
 echo "==> Downloading sbayesRC hg38 variant table"
 
 download "${DOWNLOADS_DIR}/sbayesrc_hg38.csv" \
-    "https://github.com/jesseICR/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv"
+    "https://github.com/human-genomics/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv"
 
 echo "==> Downloads complete."

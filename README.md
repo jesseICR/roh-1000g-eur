@@ -106,7 +106,7 @@ CHR:POS:REF:ALT
 The pipeline then intersects these 1000G EUR variants with two marker lists:
 
 ```text
-https://github.com/jesseICR/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv
+https://github.com/human-genomics/sbayesrc-liftover/releases/download/v1.0/sbayesrc_hg38.csv
 hrc_topmed_rsids_dense_chr1_22.txt
 ```
 
